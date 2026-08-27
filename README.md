@@ -1,29 +1,52 @@
 # react-xray
 
-Inspect and manipulate any React app from the browser console. Paste it in and go — no pre-load setup, no browser extension, no build step.
+Inspect React 18 applications from the browser console after they have already
+rendered. No extension or pre-load integration is required.
+
+> Use react-xray only on applications you own or are explicitly authorized to
+> inspect. React Fiber is private API, so compatibility is version-specific.
 
 ```js
-// Paste into any page running React:
+// Run on an authorized page using the supported React version:
 const x = ReactXRay.xray({ verbose: true });
 x.tree();
 ```
 
 ## Why?
 
-Existing tools like React DevTools require a browser extension. Libraries like [bippy](https://github.com/nickytonline/bippy) need to load *before* React. **react-xray works after React has already rendered** — paste the IIFE into the console and start inspecting.
+Existing tools like React DevTools require a browser extension. Libraries like
+[bippy](https://github.com/nickytonline/bippy) need to load *before* React.
+**react-xray's verified read path works after React has already rendered**: it
+discovers the existing root, finds components, reads props and hook state, and
+maps DOM elements back to components.
+
+## Verified 0.1.0 contract
+
+The release check proves, against React 18.3, that:
+
+- ESM and CommonJS imports expose `xray`.
+- The browser IIFE exposes `ReactXRay.xray`.
+- Post-render injection discovers a root and named components.
+- DOM inspection and state reads return the expected component.
+- State dispatch, event interception, highlighting, and cleanup work against a
+  deterministic local fixture.
+- The npm tarball works from a clean temporary consumer project.
 
 ## Quick Start
+
+The npm and CDN commands below become usable after the package is published.
+Before publication, use the reproducible local demo or the packed-tarball test.
 
 ### Console (one-liner)
 
 ```js
-fetch('https://unpkg.com/react-xray/dist/index.iife.js').then(r=>r.text()).then(eval);const x=ReactXRay.xray({verbose:true});
+const s=document.createElement('script');s.src='https://unpkg.com/react-xray@0.1.0/dist/index.iife.js';s.onload=()=>{window.x=ReactXRay.xray({verbose:true});x.tree()};document.head.append(s);
 ```
 
 ### CDN Script Tag
 
 ```html
-<script src="https://unpkg.com/react-xray/dist/index.iife.js"></script>
+<script src="https://unpkg.com/react-xray@0.1.0/dist/index.iife.js"></script>
 <script>
   const x = ReactXRay.xray({ verbose: true });
 </script>
@@ -43,6 +66,17 @@ const x = xray({ verbose: true });
 ### Bookmarklet
 
 See `demo/bookmarklet.js` — drag it to your bookmarks bar and click on any React page.
+
+### Reproducible local demo
+
+```bash
+npm ci
+npm run build
+python3 -m http.server 4173
+```
+
+Open `http://localhost:4173/demo/`. The page renders React first, injects the
+local IIFE afterward, and displays the discovered components and counter state.
 
 ## API Reference
 
@@ -115,11 +149,15 @@ const counter = x.findOne('Counter');
 // Set the first useState to 42:
 x.setState(counter.fiber, 0, 42);
 
-// Override props:
+// Experimental; may not trigger a render:
 x.setProps(counter.fiber, { label: 'Modified!' });
 ```
 
 ### Watching Renders
+
+Render subscriptions require a compatible DevTools hook that React already
+knows about; injecting only after the initial render does not create that
+connection retroactively.
 
 ```js
 // Watch all renders:
@@ -197,7 +235,7 @@ console.log('Current value:', x.stateAt(c.fiber, 0));
 x.setState(c.fiber, 0, 999);
 ```
 
-### 3. Monitor re-renders in real time
+### 3. Monitor re-renders when a compatible hook is connected
 
 ```js
 x.onRender((e) => {
@@ -269,20 +307,36 @@ React's fiber tree is a linked list: each fiber has `child` (first child), `sibl
 
 ## Compatibility
 
-| React Version | Support |
-|---------------|---------|
-| 18.x          | Full    |
-| 17.x          | Full    |
-| 16.8+ (hooks) | Partial (no concurrent features) |
-| < 16.8        | Not supported |
+| React Version | 0.1.0 status |
+|---------------|--------------|
+| 18.3          | Verified release contract |
+| 19.x          | Unverified |
+| 17.x          | Unverified, best effort |
+| 16.8+         | Unverified, best effort |
+| < 16.8        | Unsupported |
 
 ## Limitations
 
+- **Private API**: React can change Fiber fields without a semver guarantee.
 - **Production builds**: Hook type detection falls back to heuristics (no `_debugHookTypes`). Types may be reported as `unknown`.
-- **State mutation**: `setState` works best when React DevTools is installed (uses `overrideHookState`). Without it, falls back to direct `dispatch` which doesn't support all edge cases.
+- **Render subscriptions**: post-render root discovery supports reads, but `onRender` needs a compatible DevTools hook that React already knows about to observe future commits.
+- **State mutation**: `setState` is best effort. It prefers the DevTools renderer API and otherwise dispatches through the hook queue.
+- **Props mutation**: `setProps` depends on renderer support or direct Fiber mutation and is experimental.
 - **Minified names**: Production builds minify component names. Use regex patterns or inspect from DOM elements instead.
 - **Server components**: React Server Components don't have client-side fibers.
 - **Strict mode**: Double-rendering in dev mode may cause duplicate render events.
+
+## Development and release verification
+
+```bash
+npm ci
+npx playwright install chromium
+npm test
+npm run release:check
+```
+
+See [`RELEASE.md`](./RELEASE.md) for the exact publication and independent
+verification checklist. `SECURITY.md` documents the authorized-use boundary.
 
 ## License
 

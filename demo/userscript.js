@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         react-xray
-// @namespace    https://github.com/react-xray
+// @namespace    https://github.com/xayhemLLC/react-xray
 // @version      0.1.0
 // @description  Inspect and manipulate React apps from the console
 // @match        https://serene-frangipane-7fd25b.netlify.app/*
@@ -13,7 +13,7 @@
 
   // Load react-xray IIFE from CDN (replace with local path if preferred)
   const script = document.createElement('script');
-  script.src = 'https://unpkg.com/react-xray/dist/index.iife.js';
+  script.src = 'https://unpkg.com/react-xray@0.1.0/dist/index.iife.js';
   script.onload = () => {
     // Wait a tick for React to finish any pending renders
     setTimeout(() => {

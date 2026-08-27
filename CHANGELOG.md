@@ -1,0 +1,14 @@
+# Changelog
+
+All notable changes to this project are documented here.
+
+## 0.1.0 - 2026-08-27
+
+### Added
+
+- Post-render discovery of React 18 Fiber roots from common DOM containers.
+- Component search, DOM inspection, props and hook-state reads, tree rendering,
+  highlighting, event interception, and best-effort state mutation.
+- ESM, CommonJS, TypeScript declaration, minified IIFE, and readable IIFE builds.
+- Deterministic local browser verification and clean-tarball consumer checks.
+- A reproducible demo and explicit operational and compatibility boundaries.

@@ -7,12 +7,25 @@ import { getFiberKey, isComposite } from './utils';
 
 /**
  * Get the fiber attached to a DOM element.
- * React attaches a `__reactFiber$<hash>` property to every host DOM node.
+ * React attaches `__reactFiber$<hash>` to host DOM nodes.
+ * Root containers may only have `__reactContainer$<hash>` instead.
  */
 export function getFiberFromElement(element: Element): Fiber | null {
+  // Try the cached fiber key first (fast path)
   const key = getFiberKey(element);
-  if (!key) return null;
-  return (element as any)[key] ?? null;
+  if (key) {
+    const fiber = (element as any)[key];
+    if (fiber) return fiber;
+  }
+
+  // Fallback: check for __reactContainer$ (root container divs)
+  for (const k of Object.keys(element)) {
+    if (k.startsWith('__reactContainer$') || k.startsWith('__reactFiber$')) {
+      return (element as any)[k] ?? null;
+    }
+  }
+
+  return null;
 }
 
 /**

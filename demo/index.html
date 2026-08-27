@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>react-xray reproducible demo</title>
+    <style>
+      body { max-width: 48rem; margin: 4rem auto; padding: 0 1rem; font: 16px/1.5 system-ui, sans-serif; }
+      button { padding: .65rem 1rem; font: inherit; }
+      pre { padding: 1rem; overflow: auto; background: #111827; color: #d1fae5; border-radius: .5rem; }
+    </style>
+  </head>
+  <body>
+    <h1>react-xray: post-render inspection</h1>
+    <p>The app renders first. Then react-xray loads and discovers its Fiber tree.</p>
+    <div id="root"></div>
+    <pre id="result">Waiting…</pre>
+    <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+    <script>
+      function Counter() {
+        const [count, setCount] = React.useState(2);
+        return React.createElement('button', { id: 'count', onClick: () => setCount(count + 1) }, `Count: ${count}`);
+      }
+      function DemoApp() {
+        return React.createElement('section', null, React.createElement(Counter));
+      }
+      ReactDOM.createRoot(document.querySelector('#root')).render(React.createElement(DemoApp));
+    </script>
+    <script src="../dist/index.iife.js"></script>
+    <script>
+      function inspectAfterReactCommit() {
+        if (!document.querySelector('#count')) {
+          requestAnimationFrame(inspectAfterReactCommit);
+          return;
+        }
+        const x = ReactXRay.xray();
+        const counter = x.findOne('Counter');
+        document.querySelector('#result').textContent = JSON.stringify({
+          roots: x.roots().length,
+          components: x.find(/./).map(component => component.name),
+          counterState: counter ? x.stateAt(counter.fiber, 0) : null
+        }, null, 2);
+      }
+      inspectAfterReactCommit();
+    </script>
+  </body>
+</html>

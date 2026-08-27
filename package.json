@@ -1,8 +1,9 @@
 {
   "name": "react-xray",
   "version": "0.1.0",
-  "description": "Inspect and manipulate React apps from the console. Paste it in and go — no pre-load setup required.",
+  "description": "Inspect React Fiber state from the browser console after an app has rendered.",
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -17,11 +18,18 @@
   "files": [
     "dist",
     "LICENSE",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsup",
-    "dev": "tsup --watch"
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "test:browser": "node test/browser.mjs",
+    "test:package": "node scripts/verify-package.mjs",
+    "test": "npm run typecheck && npm run build && npm run test:browser && npm run test:package",
+    "release:check": "npm test && npm pack --dry-run",
+    "prepack": "npm run typecheck && npm run build"
   },
   "keywords": [
     "react",
@@ -32,10 +40,30 @@
     "hooks",
     "console"
   ],
-  "author": "",
+  "author": "Xayhem LLC",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xayhemLLC/react-xray.git"
+  },
+  "homepage": "https://github.com/xayhemLLC/react-xray#readme",
+  "bugs": {
+    "url": "https://github.com/xayhemLLC/react-xray/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "devDependencies": {
+    "playwright": "^1.58.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
     "tsup": "^8.0.0",
     "typescript": "^5.4.0"
+  },
+  "overrides": {
+    "esbuild": "^0.28.1"
   }
 }
