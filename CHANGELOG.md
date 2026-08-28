@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## 0.1.0 - 2026-08-27
 
+Published on npm as `@0xhex/react-xray`; the project and browser global remain
+named react-xray and `ReactXRay`.
+
 ### Added
 
 - Post-render discovery of React 18 Fiber roots from common DOM containers.

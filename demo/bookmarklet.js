@@ -6,7 +6,7 @@
 // Readable version:
 // javascript:void(function(){
 //   var s=document.createElement('script');
-//   s.src='https://unpkg.com/react-xray@0.1.0/dist/index.iife.js';
+//   s.src='https://unpkg.com/@0xhex/react-xray@0.1.0/dist/index.iife.js';
 //   s.onload=function(){
 //     var x=ReactXRay.xray({verbose:true});
 //     window.x=x;
@@ -17,4 +17,4 @@
 // }())
 
 // Minified (copy this entire line as the bookmark URL):
-// javascript:void(function(){var s=document.createElement('script');s.src='https://unpkg.com/react-xray@0.1.0/dist/index.iife.js';s.onload=function(){var x=ReactXRay.xray({verbose:!0});window.x=x;x.tree();console.log('[react-xray] Ready! Use window.x')};document.head.appendChild(s)}())
+// javascript:void(function(){var s=document.createElement('script');s.src='https://unpkg.com/@0xhex/react-xray@0.1.0/dist/index.iife.js';s.onload=function(){var x=ReactXRay.xray({verbose:!0});window.x=x;x.tree();console.log('[react-xray] Ready! Use window.x')};document.head.appendChild(s)}())

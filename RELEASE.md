@@ -31,10 +31,11 @@ React fixture. Temporary files are deleted afterward.
 
 1. Confirm `npm audit --omit=dev` reports zero production vulnerabilities.
 2. Confirm `npm run release:check` passes from a clean checkout.
-3. Confirm `npm view react-xray` is absent or owned by the intended publisher.
+3. Confirm `npm view @0xhex/react-xray` is absent or owned by `0xhex`.
 4. Create and push the public `xayhemLLC/react-xray` repository.
-5. Publish with `npm publish --access public` from an authenticated account.
-6. Verify with `npm view react-xray@0.1.0` and a fresh `npm install react-xray`.
+5. Publish with `npm publish --access public` from the authenticated `0xhex` account.
+6. Verify with `npm view @0xhex/react-xray@0.1.0` and a fresh
+   `npm install @0xhex/react-xray`.
 7. Create the matching GitHub `v0.1.0` release from the verified commit.
 
 Do not describe the package as published until steps 5–7 have current evidence.

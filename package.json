@@ -1,5 +1,5 @@
 {
-  "name": "react-xray",
+  "name": "@0xhex/react-xray",
   "version": "0.1.0",
   "description": "Inspect React Fiber state from the browser console after an app has rendered.",
   "type": "module",

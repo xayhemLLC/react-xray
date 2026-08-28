@@ -13,7 +13,7 @@
 
   // Load react-xray IIFE from CDN (replace with local path if preferred)
   const script = document.createElement('script');
-  script.src = 'https://unpkg.com/react-xray@0.1.0/dist/index.iife.js';
+  script.src = 'https://unpkg.com/@0xhex/react-xray@0.1.0/dist/index.iife.js';
   script.onload = () => {
     // Wait a tick for React to finish any pending renders
     setTimeout(() => {

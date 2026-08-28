@@ -51,16 +51,16 @@ try {
 
   await writeFile(
     join(consumer, 'esm.mjs'),
-    "import assert from 'node:assert/strict'; import { xray } from 'react-xray'; assert.equal(typeof xray, 'function');\n",
+    "import assert from 'node:assert/strict'; import { xray } from '@0xhex/react-xray'; assert.equal(typeof xray, 'function');\n",
   );
   await writeFile(
     join(consumer, 'cjs.cjs'),
-    "const assert = require('node:assert/strict'); const { xray } = require('react-xray'); assert.equal(typeof xray, 'function');\n",
+    "const assert = require('node:assert/strict'); const { xray } = require('@0xhex/react-xray'); assert.equal(typeof xray, 'function');\n",
   );
   run(process.execPath, ['esm.mjs'], consumer);
   run(process.execPath, ['cjs.cjs'], consumer);
 
-  const installed = join(consumer, 'node_modules/react-xray');
+  const installed = join(consumer, 'node_modules/@0xhex/react-xray');
   for (const path of [
     'dist/index.js',
     'dist/index.cjs',

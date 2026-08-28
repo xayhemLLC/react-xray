@@ -34,19 +34,19 @@ The release check proves, against React 18.3, that:
 
 ## Quick Start
 
-The npm and CDN commands below become usable after the package is published.
-Before publication, use the reproducible local demo or the packed-tarball test.
+The npm package is published as `@0xhex/react-xray`; the project and global
+browser API remain named react-xray and `ReactXRay`.
 
 ### Console (one-liner)
 
 ```js
-const s=document.createElement('script');s.src='https://unpkg.com/react-xray@0.1.0/dist/index.iife.js';s.onload=()=>{window.x=ReactXRay.xray({verbose:true});x.tree()};document.head.append(s);
+const s=document.createElement('script');s.src='https://unpkg.com/@0xhex/react-xray@0.1.0/dist/index.iife.js';s.onload=()=>{window.x=ReactXRay.xray({verbose:true});x.tree()};document.head.append(s);
 ```
 
 ### CDN Script Tag
 
 ```html
-<script src="https://unpkg.com/react-xray@0.1.0/dist/index.iife.js"></script>
+<script src="https://unpkg.com/@0xhex/react-xray@0.1.0/dist/index.iife.js"></script>
 <script>
   const x = ReactXRay.xray({ verbose: true });
 </script>
@@ -55,11 +55,11 @@ const s=document.createElement('script');s.src='https://unpkg.com/react-xray@0.1
 ### npm
 
 ```bash
-npm install react-xray
+npm install @0xhex/react-xray
 ```
 
 ```js
-import { xray } from 'react-xray';
+import { xray } from '@0xhex/react-xray';
 const x = xray({ verbose: true });
 ```
 

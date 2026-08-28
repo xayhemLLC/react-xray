@@ -20,7 +20,7 @@ React 18.3 is the initial verified matrix; other React versions remain
 best-effort until CI proves them.
 
 Repository: https://github.com/xayhemLLC/react-xray
-Package: https://www.npmjs.com/package/react-xray
+Package: https://www.npmjs.com/package/@0xhex/react-xray
 
 Publication note: replace this line with the verified release URLs only after
 both endpoints exist. A passing local release check is not publication.
