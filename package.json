@@ -27,8 +27,11 @@
     "typecheck": "tsc --noEmit",
     "test:browser": "node test/browser.mjs",
     "test:package": "node scripts/verify-package.mjs",
+    "test:release-automation": "bash scripts/test-release-automation.sh",
     "test": "npm run typecheck && npm run build && npm run test:browser && npm run test:package",
-    "release:check": "npm test && npm pack --dry-run",
+    "release:prepare": "node scripts/prepare-release.mjs",
+    "release:metadata": "node scripts/check-release-metadata.mjs",
+    "release:check": "npm run release:metadata && npm run test:release-automation && npm test && npm pack --dry-run",
     "prepack": "npm run typecheck && npm run build"
   },
   "keywords": [

@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## 0.1.0 - 2026-08-27
 
+Release notes: [v0.1.0](https://github.com/xayhemLLC/react-xray/releases/tag/v0.1.0)
+
 Published on npm as `@0xhex/react-xray`; the project and browser global remain
 named react-xray and `ReactXRay`.
 

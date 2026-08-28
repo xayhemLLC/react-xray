@@ -1,0 +1,166 @@
+name: publish
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: publish-${{ github.repository }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: npm-release
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Read and validate release metadata
+        id: metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          tag="v${version}"
+          tarball="release-artifacts/0xhex-react-xray-${version}.tgz"
+          npm run release:metadata
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "tarball=${tarball}" >> "$GITHUB_OUTPUT"
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Audit production dependencies
+        run: npm audit --omit=dev
+      - name: Run the complete release gate
+        run: npm run release:check
+      - name: Pack the release artifact
+        shell: bash
+        env:
+          TARBALL: ${{ steps.metadata.outputs.tarball }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-artifacts
+          npm pack --pack-destination release-artifacts
+          test -f "$TARBALL"
+      - name: Create or verify the release tag
+        shell: bash
+        env:
+          TAG: ${{ steps.metadata.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if git rev-parse --verify --quiet "refs/tags/${TAG}^{commit}" >/dev/null; then
+            tagged_commit="$(git rev-parse "refs/tags/${TAG}^{commit}")"
+            test "$tagged_commit" = "$GITHUB_SHA" || {
+              echo "$TAG already points to $tagged_commit, not $GITHUB_SHA" >&2
+              exit 1
+            }
+          else
+            git tag --annotate "$TAG" --message "react-xray ${TAG#v}"
+            git push origin "refs/tags/$TAG"
+          fi
+      - name: Publish the tested tarball through npm OIDC
+        id: publish
+        shell: bash
+        env:
+          PACKAGE: "@0xhex/react-xray"
+          TARBALL: ${{ steps.metadata.outputs.tarball }}
+          VERSION: ${{ steps.metadata.outputs.version }}
+        run: |
+          set -euo pipefail
+          error_log="$(mktemp)"
+          set +e
+          existing_url="$(npm view "$PACKAGE@$VERSION" dist.tarball 2>"$error_log")"
+          status=$?
+          set -e
+
+          if [ "$status" -eq 0 ]; then
+            curl --fail --silent --show-error --location "$existing_url" --output /tmp/registry-package.tgz
+            cmp "$TARBALL" /tmp/registry-package.tgz || {
+              echo "$PACKAGE@$VERSION exists but does not match the tested tarball" >&2
+              exit 1
+            }
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          elif grep -q 'E404' "$error_log"; then
+            npm publish "$TARBALL" --access public
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            cat "$error_log" >&2
+            exit "$status"
+          fi
+      - name: Verify npm, UNPKG, and jsDelivr
+        shell: bash
+        env:
+          PACKAGE: "@0xhex/react-xray"
+          TARBALL: ${{ steps.metadata.outputs.tarball }}
+          VERSION: ${{ steps.metadata.outputs.version }}
+        run: |
+          set -euo pipefail
+          registry_url=""
+          for attempt in $(seq 1 12); do
+            if registry_url="$(npm view "$PACKAGE@$VERSION" dist.tarball 2>/dev/null)"; then
+              break
+            fi
+            sleep 5
+          done
+          test -n "$registry_url"
+
+          curl --fail --silent --show-error --location --retry 12 --retry-delay 5 --retry-all-errors \
+            "$registry_url" --output /tmp/registry-package.tgz
+          cmp "$TARBALL" /tmp/registry-package.tgz
+
+          for channel in unpkg jsdelivr; do
+            if [ "$channel" = unpkg ]; then
+              url="https://unpkg.com/$PACKAGE@$VERSION/dist/index.iife.js"
+            else
+              url="https://cdn.jsdelivr.net/npm/$PACKAGE@$VERSION/dist/index.iife.js"
+            fi
+            curl --fail --silent --show-error --location --retry 12 --retry-delay 5 --retry-all-errors \
+              "$url" --output "/tmp/${channel}.js"
+            cmp dist/index.iife.js "/tmp/${channel}.js"
+          done
+      - name: Create or repair the GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.metadata.outputs.tag }}
+          TARBALL: ${{ steps.metadata.outputs.tarball }}
+          VERSION: ${{ steps.metadata.outputs.version }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$TARBALL" --clobber
+          else
+            gh release create "$TAG" "$TARBALL" \
+              --verify-tag \
+              --title "react-xray $VERSION" \
+              --generate-notes
+          fi
+      - name: Summarize the verified release
+        shell: bash
+        env:
+          PUBLISHED: ${{ steps.publish.outputs.published }}
+          TAG: ${{ steps.metadata.outputs.tag }}
+          VERSION: ${{ steps.metadata.outputs.version }}
+        run: |
+          {
+            echo "## @0xhex/react-xray@$VERSION"
+            echo
+            echo "- npm published in this run: $PUBLISHED"
+            echo "- npm, UNPKG, and jsDelivr artifacts: byte-identical"
+            echo "- GitHub release: $TAG"
+            echo "- npm authentication: trusted publishing (OIDC)"
+          } >> "$GITHUB_STEP_SUMMARY"

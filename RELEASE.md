@@ -27,15 +27,35 @@ npm run release:check
 checks ESM and CommonJS imports, and executes the installed IIFE against a local
 React fixture. Temporary files are deleted afterward.
 
-## Publication checklist
+## Trusted publication
 
-1. Confirm `npm audit --omit=dev` reports zero production vulnerabilities.
-2. Confirm `npm run release:check` passes from a clean checkout.
-3. Confirm `npm view @0xhex/react-xray` is absent or owned by `0xhex`.
-4. Create and push the public `xayhemLLC/react-xray` repository.
-5. Publish with `npm publish --access public` from the authenticated `0xhex` account.
-6. Verify with `npm view @0xhex/react-xray@0.1.0` and a fresh
-   `npm install @0xhex/react-xray`.
-7. Create the matching GitHub `v0.1.0` release from the verified commit.
+Releases are published only by `.github/workflows/publish.yml`. The workflow is
+registered as the npm trusted publisher for `@0xhex/react-xray` and uses GitHub
+OIDC, not a stored npm write token. It runs in the `npm-release` environment and
+has the minimum permissions needed to request an npm identity token and create
+the matching GitHub tag and release.
 
-Do not describe the package as published until steps 5–7 have current evidence.
+The operator flow is:
+
+```bash
+npm run release:prepare -- 0.1.1
+# Review the generated version, CDN, and changelog changes.
+git add CHANGELOG.md README.md demo package.json package-lock.json
+git commit -m "Release react-xray 0.1.1"
+git push origin main
+gh workflow run publish.yml --repo xayhemLLC/react-xray
+```
+
+`npm run release:check` remains available as an optional local preflight; the
+trusted workflow always runs the complete gate before it changes public state.
+
+The workflow then performs the production audit and complete release gate,
+packs one tarball, creates or verifies `v<version>`, publishes that exact tarball
+to npm, verifies npm/UNPKG/jsDelivr byte-for-byte, and creates the GitHub Release
+with the same artifact. Reruns are safe only when the existing tag and npm
+artifact match the current commit and newly packed bytes; conflicts fail closed.
+
+`npm-release` must remain the environment configured in npm's trusted-publisher
+settings. Do not add `NODE_AUTH_TOKEN` or an npm automation token to the workflow.
+Do not describe a version as published until the workflow and public-channel
+verification both pass.
