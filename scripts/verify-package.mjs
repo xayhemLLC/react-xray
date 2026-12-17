@@ -86,7 +86,11 @@ try {
     'utf8',
   );
   const iife = await readFile(join(installed, 'dist/index.iife.js'), 'utf8');
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({
+    headless: true,
+    // Unset: Playwright uses its own pinned browser.
+    executablePath: process.env.REACT_XRAY_CHROMIUM || undefined,
+  });
   try {
     const page = await browser.newPage();
     await page.setContent('<div id="root"></div>');

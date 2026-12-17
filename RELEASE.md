@@ -23,6 +23,10 @@ npx playwright install chromium
 npm run release:check
 ```
 
+To use a Chromium that is already installed, skip the Playwright install and set
+`REACT_XRAY_CHROMIUM` to its executable path. CI does not set it, so CI always
+tests the browser that Playwright pins.
+
 `npm run test:package` creates a tarball, installs it in a temporary consumer,
 checks ESM and CommonJS imports, and executes the installed IIFE against a local
 React fixture. Temporary files are deleted afterward.
